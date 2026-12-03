@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import {
   FIRST_NAMES,
   INDUSTRIES,
+  INSTRUCTOR_BIOS,
   LAST_NAMES,
   MAX_UNIQUE_PROJECTS,
   ORGANIZATIONS,
@@ -88,6 +89,24 @@ function seededUuid(seed: number, namespace: string, n: number): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+const PROSE_ACRONYMS = new Set(["A/B", "API", "B2B", "CI/CD", "HVAC", "ML", "REST", "SaaS", "UX"]);
+
+function proseCase(label: string): string {
+  return label.replace(/[A-Za-z0-9/]+/g, (word) => PROSE_ACRONYMS.has(word) ? word : word.toLowerCase());
+}
+
+function makeInstructor(index: number, title: string, years: number, field: string, org: Organization): Instructor {
+  // A coprime stride over first x last preserves the original lead project's name and slug.
+  const nameIdx = (index * 37) % (FIRST_NAMES.length * LAST_NAMES.length);
+  const first = FIRST_NAMES[nameIdx % FIRST_NAMES.length];
+  const last = LAST_NAMES[Math.floor(nameIdx / FIRST_NAMES.length)];
+  const name = `${first} ${last}`;
+  const role = proseCase(title);
+  const article = /^(ML|[aeiou])/.test(role) ? "an" : "a";
+  const bio = INSTRUCTOR_BIOS[index % INSTRUCTOR_BIOS.length]({ first, role, article, field, years, organization: org.name });
+  return { id: `ins-${index + 1}`, slug: slugify(name), name, title, bio, organizationId: org.id };
+}
+
 export function generateSeed(opts: { projectCount: number; now: Date; seed?: number }): SeedData {
   const seedValue = opts.seed ?? 20261001;
   const rnd = mulberry32(seedValue);
@@ -100,7 +119,7 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
   const industries: Tag[] = INDUSTRIES.map((i) => ({ id: i.id, name: i.name, type: "industry" }));
   const skillMap = new Map<string, Tag>();
   for (const ind of INDUSTRIES) {
-    for (const s of ind.skills) {
+    for (const [s] of ind.skills) {
       const id = slugify(s);
       if (!skillMap.has(id)) skillMap.set(id, { id, name: s, type: "skill" });
     }
@@ -147,23 +166,13 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
     const combo = (j * 5 + (i % INDUSTRIES.length) * 17) % combosPerIndustry;
     const verb = VERBS[combo % VERBS.length];
     const subject = industry.subjects[Math.floor(combo / VERBS.length)];
-    const title = `${verb} ${subject}`;
-    const verbLower = verb.toLowerCase();
-
-    // Instructor: one per project, unique name via a coprime stride over first x last.
-    const nameIdx = (i * 37) % (FIRST_NAMES.length * LAST_NAMES.length);
-    const first = FIRST_NAMES[nameIdx % FIRST_NAMES.length];
-    const last = LAST_NAMES[Math.floor(nameIdx / FIRST_NAMES.length)];
+    const title = `${verb} ${typeof subject === "string" ? subject : subject.title}`;
+    const topic = typeof subject === "string" ? proseCase(subject) : subject.prose;
     const org = organizations[i % organizations.length];
+
     const role = industry.roles[int(industry.roles.length)];
-    const instructor: Instructor = {
-      id: `ins-${i + 1}`,
-      slug: slugify(`${first} ${last}`),
-      name: `${first} ${last}`,
-      title: role,
-      bio: `${first} is ${/^(ML|[AEIO])/.test(role) ? "an" : "a"} ${role} with ${6 + int(15)} years of experience in ${industry.name.toLowerCase()}. They mentor students through ${org.name} and enjoy turning real industry problems into approachable projects.`,
-      organizationId: org.id,
-    };
+    const years = 6 + int(15);
+    const instructor = makeInstructor(i, role, years, industry.name.toLowerCase().replace(" & ", " and "), org);
     instructors.push(instructor);
 
     // 3 to 5 skill tags from this industry.
@@ -172,24 +181,24 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
       const r = int(k + 1);
       [shuffled[k], shuffled[r]] = [shuffled[r], shuffled[k]];
     }
-    const skillIds = shuffled.slice(0, 3 + int(3)).map(slugify);
-    const skillNames = skillIds.map((id) => skillMap.get(id)!.name);
+    const skills = shuffled.slice(0, 3 + int(3));
+    const skillIds = skills.map(([label]) => slugify(label));
 
     const deliverable = pick(industry.deliverables);
     const project: Project = {
       id: `prj-${i + 1}`,
       slug: slugify(title),
       title,
-      summary: `You finish with ${deliverable[0].toLowerCase()}${deliverable.slice(1)}, built with ${skillNames[0]} and ${skillNames[1]}.`,
+      summary: `You will produce ${deliverable[0].toLowerCase()}${deliverable.slice(1)}.`,
       description:
-        `You will ${verbLower} ${subject} from first principles. The brief is realistic and deliberately open-ended: part of the work is deciding what to measure, what to ignore, and how to defend your choices.\n\n` +
-        `Each week starts with a live Zoom workshop led by ${instructor.name}, followed by working sessions where you apply the ideas to your own deliverable. By week 8 you will have a finished piece you can show to employers and admissions committees.`,
+        `This project centers on ${topic}. You'll decide what information matters, what you can set aside, and how to explain your decisions.\n\n` +
+        `Each week starts with a live Zoom workshop led by ${instructor.name}. Between workshops, you'll apply what you learn to your own project. By the end of week 8, you'll have a piece of work you can share with employers or admissions committees.`,
       learningGoals: [
-        `Apply ${skillNames[0]} to a realistic, open-ended brief`,
-        `Structure and defend a recommendation using ${skillNames[1]}`,
-        `Explain ${skillNames[2]} choices in plain language to a mixed audience`,
-        "Give and respond to peer feedback in weekly live workshops",
-        "Document your process so a reviewer could reproduce it",
+        `Practice ${skills[0][1]}.`,
+        `Get comfortable ${skills[1][1]}.`,
+        `Explain your approach to ${skills[2][1]} in plain language.`,
+        "Give and respond to peer feedback in weekly live workshops.",
+        "Document your process so a reviewer can reproduce your work.",
       ],
       deliverable,
       instructorId: instructor.id,
