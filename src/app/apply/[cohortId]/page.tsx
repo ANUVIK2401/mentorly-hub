@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { privatePageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRepo } from "@/data";
@@ -8,7 +8,7 @@ import { ApplyForm } from "./apply-form";
 
 type Props = { params: Promise<{ cohortId: string }> };
 
-export const metadata: Metadata = { title: "Apply", robots: { index: false } };
+export const metadata = privatePageMetadata("Apply to a cohort", "Apply to join an instructor-led project cohort.");
 
 export default async function ApplyPage({ params }: Props) {
   const { cohortId } = await params;
@@ -19,13 +19,14 @@ export default async function ApplyPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href={`/projects/${project.slug}`} className="hover:underline">
+        <Link href={`/projects/${project.slug}`} className="text-link">
           ← Back to project
         </Link>
       </nav>
 
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold leading-tight">Apply: {project.title}</h1>
+      <header className="space-y-3 border-b border-line pb-5">
+        <p className="eyebrow">Cohort application</p>
+        <h1 className="text-4xl">{project.title}</h1>
         <p className="text-muted">
           With {instructorName} · {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}
         </p>

@@ -19,6 +19,9 @@ async function adminLogin(page: Page) {
 test.describe("public catalog", () => {
   test("shows the catalog with count, filters, search, layout and pagination", async ({ page }) => {
     await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Build work");
+    await page.getByRole("link", { name: "Explore projects" }).click();
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Find a project");
     await expect(page.getByText("240 projects")).toBeVisible();
