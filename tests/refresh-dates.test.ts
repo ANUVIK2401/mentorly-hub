@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { eq } from "drizzle-orm";
-import { generateSeed } from "@/data/seed";
-import { applications, cohorts, students } from "@/db/schema";
+import { generateSeed, type SeedData } from "@/data/seed";
+import { applications, cohorts, instructors, projects, students } from "@/db/schema";
 import { refreshDemoDates } from "@/db/refresh-dates";
+import legacyFixture from "./fixtures/seed-aaaf8f2.json";
 import { createSeededTestDb } from "./helpers/pglite";
 
 const PROJECTS = 40;
@@ -67,4 +68,43 @@ describe("refreshDemoDates", () => {
     const [realApp] = await db.select().from(applications).where(eq(applications.id, real.id));
     assert.equal(realApp.submittedAt.toISOString(), realAt.toISOString());
   });
+});
+
+it("refreshes old seed rows by the same identities without replacing course content", async (t) => {
+  // Captured from aaaf8f2 with projectCount 3 and now 2026-10-01T12:00:00Z.
+  const legacy = legacyFixture as SeedData;
+  const updated = generateSeed({ projectCount: legacy.projects.length, now: new Date("2026-11-20T12:00:00Z") });
+  const { db, close } = await createSeededTestDb("legacy-seed-aaaf8f2", legacy);
+  t.after(close);
+
+  const reviewedId = legacy.applications[0].id;
+  await db.update(applications).set({ status: "withdrawn" }).where(eq(applications.id, reviewedId));
+  const oldApps = new Map((await db.select().from(applications)).map((a) => [a.id, a]));
+  const oldCohorts = new Map((await db.select().from(cohorts)).map((c) => [c.id, c]));
+  const oldProjects = await db.select().from(projects).orderBy(projects.id);
+  const oldInstructors = await db.select().from(instructors).orderBy(instructors.id);
+
+  assert.deepEqual(await refreshDemoDates(db, updated), { cohorts: 5, applications: 30 });
+
+  for (const row of await db.select().from(cohorts)) {
+    const fresh = updated.cohorts.find((c) => c.id === row.id)!;
+    const original = oldCohorts.get(row.id)!;
+    assert.equal(fresh.projectId, original.projectId);
+    assert.deepEqual(row, {
+      ...original,
+      startDate: fresh.startDate,
+      endDate: fresh.endDate,
+      applicationDeadline: fresh.applicationDeadline,
+    });
+  }
+  for (const row of await db.select().from(applications)) {
+    const fresh = updated.applications.find((a) => a.id === row.id)!;
+    const original = oldApps.get(row.id)!;
+    assert.equal(fresh.cohortId, original.cohortId);
+    assert.equal(fresh.student.email, original.studentEmail);
+    assert.deepEqual(row, { ...original, submittedAt: new Date(fresh.submittedAt) });
+  }
+  assert.equal(oldApps.get(reviewedId)?.status, "withdrawn");
+  assert.deepEqual(await db.select().from(projects).orderBy(projects.id), oldProjects);
+  assert.deepEqual(await db.select().from(instructors).orderBy(instructors.id), oldInstructors);
 });

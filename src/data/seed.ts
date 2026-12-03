@@ -256,12 +256,14 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
         kind = "open";
       }
       const maxStudents = demoScenario ? DEMO_CAPACITY : 8 + int(8); // 8..15
+      // A same-day deadline counts as open, but the demo should show a future date.
+      const deadlineOffset = startOffset === 7 ? 1 : startOffset - 7;
       const cohort: Cohort = {
         id: `coh-${project.id}-${c + 1}`,
         projectId: project.id,
         startDate: addDays(today, startOffset),
         endDate: addDays(today, startOffset + COHORT_LENGTH_DAYS),
-        applicationDeadline: addDays(today, startOffset - 7),
+        applicationDeadline: addDays(today, deadlineOffset),
         minStudents: 5,
         maxStudents,
         zoomLink: `https://zoom.example.com/j/${100000000 + i * 10 + c}`,
