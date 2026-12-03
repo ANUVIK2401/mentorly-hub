@@ -6,11 +6,24 @@
  * the matching ids restores the demo scenario (open, full, running, completed cohorts) while every
  * row an admin or student created, and every status change, stays as it is.
  */
-import { sql } from "drizzle-orm";
-import type { SeedData } from "@/data/seed";
-import type { Db } from "./client";
+import { count, sql } from "drizzle-orm";
+import { generateSeed, type SeedData } from "@/data/seed";
+import { getDb, type Db } from "./client";
+import { projects } from "./schema";
 
 const BATCH = 500;
+
+export async function refreshSeededDemoDates(db = getDb()) {
+  // Demo projects use short numeric IDs. Projects created in the app use eight hex digits.
+  const [{ projectCount }] = await db
+    .select({ projectCount: count() })
+    .from(projects)
+    .where(sql`${projects.id} ~ '^prj-[0-9]{1,4}$'`);
+  if (projectCount === 0) return null;
+
+  const updated = await refreshDemoDates(db, generateSeed({ projectCount, now: new Date() }));
+  return { projectCount, ...updated };
+}
 
 export async function refreshDemoDates(db: Db, seed: SeedData): Promise<{ cohorts: number; applications: number }> {
   let cohortCount = 0;
