@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { privatePageMetadata } from "@/components/page-metadata";
 import { redirect } from "next/navigation";
 import { adminEnabled, isAdmin } from "@/lib/auth";
 import { first, type SearchParams } from "@/lib/query";
 import { signIn } from "./actions";
 
-export const metadata: Metadata = { title: "Admin sign in", robots: { index: false } };
+export const metadata = privatePageMetadata("Admin sign in", "Sign in to the Mentorly Hub administration panel.");
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   if (await isAdmin()) redirect("/admin");
@@ -12,8 +12,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const enabled = adminEnabled();
 
   return (
-    <div className="mx-auto max-w-sm space-y-5 pt-8">
-      <h1 className="text-3xl font-semibold">Admin sign in</h1>
+    <div className="section-panel mx-auto max-w-md space-y-6 p-5 sm:p-8">
+      <header className="space-y-3 border-b border-line pb-5">
+        <span className="brand-mark" aria-hidden="true" />
+        <h1 className="text-4xl">Admin sign in</h1>
+        <p className="text-sm text-muted">Review applications and manage projects and cohorts.</p>
+      </header>
 
       {!enabled ? (
         <div className="space-y-2 rounded-md border border-line bg-warn-soft p-4 text-sm text-warn">
@@ -42,10 +46,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               name="password"
               required
               autoComplete="current-password"
-              className="h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-sm"
+              className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-sm"
             />
           </label>
-          <button type="submit" className="h-10 w-full rounded-lg btn-primary text-sm font-semibold">
+          <button type="submit" className="button btn-primary w-full">
             Sign in
           </button>
         </form>

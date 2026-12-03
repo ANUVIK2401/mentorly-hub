@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRepo } from "@/data";
@@ -6,7 +6,7 @@ import { ApplicationStatusBadge } from "@/components/badges";
 import { requireAdmin } from "@/lib/auth";
 import { APPLICATION_STATUS_LABEL, formatDate, formatDateTime } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Application" };
+export const metadata = pageMetadata("Application", "Review a project application and its status history.");
 
 export default async function AdminApplication({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();

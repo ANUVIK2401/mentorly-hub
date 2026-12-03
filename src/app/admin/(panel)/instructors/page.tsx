@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { ResponsiveCell } from "@/components/responsive-cell";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { getRepo } from "@/data";
 import { Pagination } from "@/components/pagination";
@@ -6,7 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { plural } from "@/lib/format";
 import { first, hrefWith, toPositiveInt, type SearchParams } from "@/lib/query";
 
-export const metadata: Metadata = { title: "Instructors" };
+export const metadata = pageMetadata("Instructors", "Manage the instructors who lead projects in the catalog.");
 const PAGE_SIZE = 25;
 
 export default async function AdminInstructors({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -36,27 +37,27 @@ export default async function AdminInstructors({ searchParams }: { searchParams:
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
-        <table className="w-full min-w-[40rem] text-left text-sm">
-          <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-            <tr>
-              <th scope="col" className="px-3 py-2">Name</th>
-              <th scope="col" className="px-3 py-2">Title</th>
-              <th scope="col" className="px-3 py-2">Organization</th>
-              <th scope="col" className="px-3 py-2">Projects</th>
+      <div className="admin-table section-panel">
+        <table role="table" className="w-full text-left text-sm">
+          <thead role="rowgroup" className="border-b border-line text-xs uppercase tracking-wide text-muted">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="px-3 py-2">Name</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Title</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Organization</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Projects</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {result.items.map((i) => (
-              <tr key={i.id} className="border-b border-line last:border-0">
-                <td className="px-3 py-2">
+              <tr role="row" key={i.id} className="border-b border-line md:last:border-0">
+                <ResponsiveCell label="Name" className="md:px-3 md:py-2">
                   <Link href={`/admin/instructors/${i.id}`} className="font-medium text-accent hover:underline">
                     {i.name}
                   </Link>
-                </td>
-                <td className="px-3 py-2">{i.title}</td>
-                <td className="px-3 py-2">{i.organizationName}</td>
-                <td className="px-3 py-2">{i.projectCount}</td>
+                </ResponsiveCell>
+                <ResponsiveCell label="Title" className="md:px-3 md:py-2">{i.title}</ResponsiveCell>
+                <ResponsiveCell label="Organization" className="md:px-3 md:py-2">{i.organizationName}</ResponsiveCell>
+                <ResponsiveCell label="Projects" className="md:px-3 md:py-2">{i.projectCount}</ResponsiveCell>
               </tr>
             ))}
           </tbody>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRepo } from "@/data";
@@ -7,7 +7,7 @@ import { AdminForm } from "../../admin-form";
 import { saveInstructorAction } from "../../save-actions";
 import { INSTRUCTOR_FIELDS, instructorDefaults } from "../instructor-fields";
 
-export const metadata: Metadata = { title: "Edit instructor" };
+export const metadata = pageMetadata("Edit instructor", "Edit an instructor profile and organization details.");
 
 export default async function EditInstructor({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { getRepo } from "@/data";
 import { requireAdmin } from "@/lib/auth";
@@ -6,7 +6,7 @@ import { AdminForm } from "../../admin-form";
 import { saveProjectAction } from "../../save-actions";
 import { projectDefaults, projectFields } from "../project-fields";
 
-export const metadata: Metadata = { title: "New project" };
+export const metadata = pageMetadata("New project", "Create a project for the catalog.");
 
 export default async function NewProject() {
   await requireAdmin();

@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { AdminForm } from "../../admin-form";
 import { saveInstructorAction } from "../../save-actions";
 import { INSTRUCTOR_FIELDS, instructorDefaults } from "../instructor-fields";
 
-export const metadata: Metadata = { title: "New instructor" };
+export const metadata = pageMetadata("New instructor", "Create an instructor profile for the catalog.");
 
 export default async function NewInstructor() {
   await requireAdmin();

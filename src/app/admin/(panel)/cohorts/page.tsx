@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { ResponsiveCell } from "@/components/responsive-cell";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { getRepo } from "@/data";
 import type { CohortStatus } from "@/data/types";
@@ -8,7 +9,7 @@ import { requireAdmin } from "@/lib/auth";
 import { COHORT_STATUS_LABEL, formatDate, plural } from "@/lib/format";
 import { first, hrefWith, toPositiveInt, type SearchParams } from "@/lib/query";
 
-export const metadata: Metadata = { title: "Cohorts" };
+export const metadata = pageMetadata("Cohorts", "Review cohort capacity, application totals and waitlists.");
 const PAGE_SIZE = 25;
 const STATUSES = Object.keys(COHORT_STATUS_LABEL) as CohortStatus[];
 
@@ -38,48 +39,48 @@ export default async function AdminCohorts({ searchParams }: { searchParams: Pro
       </div>
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
-        <Link href="/admin/cohorts" className={chip(!status)}>
+        <Link href="/admin/cohorts" className={chip(!status)} aria-current={!status ? "true" : undefined}>
           All
         </Link>
         {STATUSES.map((s) => (
-          <Link key={s} href={hrefWith("/admin/cohorts", { status: s })} className={chip(status === s)}>
+          <Link key={s} href={hrefWith("/admin/cohorts", { status: s })} className={chip(status === s)} aria-current={status === s ? "true" : undefined}>
             {COHORT_STATUS_LABEL[s]}
           </Link>
         ))}
       </nav>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
-        <table className="w-full min-w-[56rem] text-left text-sm">
-          <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-            <tr>
-              <th scope="col" className="px-3 py-2">Project</th>
-              <th scope="col" className="px-3 py-2">Starts</th>
-              <th scope="col" className="px-3 py-2">Status</th>
-              <th scope="col" className="px-3 py-2">Seats</th>
-              <th scope="col" className="px-3 py-2">Applications</th>
-              <th scope="col" className="px-3 py-2">Waitlist</th>
+      <div className="admin-table section-panel">
+        <table role="table" className="w-full text-left text-sm">
+          <thead role="rowgroup" className="border-b border-line text-xs uppercase tracking-wide text-muted">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="px-3 py-2">Project</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Starts</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Status</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Seats</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Applications</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Waitlist</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((r) => (
-              <tr key={r.cohortId} className="border-b border-line align-top last:border-0">
-                <td className="px-3 py-3">
+              <tr role="row" key={r.cohortId} className="border-b border-line align-top md:last:border-0">
+                <ResponsiveCell label="Project" className="md:px-3 md:py-3">
                   <Link href={`/admin/projects/${r.projectId}`} className="font-medium hover:underline">
                     {r.projectTitle}
                   </Link>
                   <p className="text-muted">{r.instructorName}</p>
-                </td>
-                <td className="whitespace-nowrap px-3 py-3">
+                </ResponsiveCell>
+                <ResponsiveCell label="Starts" className="md:whitespace-nowrap md:px-3 md:py-3">
                   {formatDate(r.startDate)}
                   <p className="text-xs text-muted">apply by {formatDate(r.applicationDeadline)}</p>
-                </td>
-                <td className="px-3 py-3">
+                </ResponsiveCell>
+                <ResponsiveCell label="Status" className="md:px-3 md:py-3">
                   <CohortStatusBadge status={r.status} />
-                </td>
-                <td className="px-3 py-3">
+                </ResponsiveCell>
+                <ResponsiveCell label="Seats" className="md:px-3 md:py-3">
                   <div className="flex items-center gap-2">
                     <div
-                      className="h-2 w-24 rounded-full bg-line"
+                      className="h-2 w-20 max-w-full rounded-full bg-line"
                       role="meter"
                       aria-label="Seats taken"
                       aria-valuemin={0}
@@ -92,13 +93,13 @@ export default async function AdminCohorts({ searchParams }: { searchParams: Pro
                       {r.seatsTaken}/{r.maxStudents}
                     </span>
                   </div>
-                </td>
-                <td className="px-3 py-3">
+                </ResponsiveCell>
+                <ResponsiveCell label="Applications" className="md:px-3 md:py-3">
                   <Link href={hrefWith("/admin/applications", { cohort: r.cohortId })} className="text-accent underline">
                     {r.applicationCount}
                   </Link>
-                </td>
-                <td className="px-3 py-3 tabular-nums">{r.waitlistCount}</td>
+                </ResponsiveCell>
+                <ResponsiveCell label="Waitlist" className="md:px-3 md:py-3 tabular-nums">{r.waitlistCount}</ResponsiveCell>
               </tr>
             ))}
           </tbody>
