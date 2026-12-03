@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test --test-force-exit --test-reporter=spec tests/*.test.ts",
+    "test": "tsx --test --test-reporter=spec tests/*.test.ts",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "db:generate": "drizzle-kit generate",
