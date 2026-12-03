@@ -19,8 +19,15 @@ const wrap = (client: PGlite): TestDb => ({
 /** A fresh in-process Postgres with every real migration from /drizzle applied. */
 export async function createTestDb(): Promise<TestDb> {
   const client = new PGlite();
-  await migrate(drizzle(client, { schema }), { migrationsFolder: "./drizzle" });
-  return wrap(client);
+  try {
+    await migrate(drizzle(client, { schema }), { migrationsFolder: "./drizzle" });
+    return wrap(client);
+  } catch (error) {
+    await client.close().catch((closeError: unknown) => {
+      throw new AggregateError([error, closeError], "PGlite setup and cleanup failed");
+    });
+    throw error;
+  }
 }
 
 // Migrating and seeding costs seconds per database. Do it once per key, snapshot the data
@@ -33,10 +40,12 @@ export async function createSeededTestDb(key: string, seed: SeedData): Promise<T
   if (!snapshot) {
     snapshot = (async () => {
       const base = await createTestDb();
-      await loadSeed(base.db, seed);
-      const dump = await (base.db as unknown as { $client: PGlite }).$client.dumpDataDir("none");
-      await base.close();
-      return dump;
+      try {
+        await loadSeed(base.db, seed);
+        return await (base.db as unknown as { $client: PGlite }).$client.dumpDataDir("none");
+      } finally {
+        await base.close();
+      }
     })();
     snapshots.set(key, snapshot);
   }

@@ -20,8 +20,9 @@ describe("refreshDemoDates", () => {
     assert.notEqual(later.cohorts[0].startDate, seededAt.cohorts[0].startDate);
   });
 
-  it("moves seeded dates to the new day and leaves everything else alone", async () => {
+  it("moves seeded dates to the new day and leaves everything else alone", async (t) => {
     const { db, close } = await createSeededTestDb("refresh-40", seededAt);
+    t.after(close);
     const project = seededAt.projects[0];
 
     // Rows the demo seed did not create: an admin-made cohort and a real application.
@@ -65,6 +66,5 @@ describe("refreshDemoDates", () => {
     assert.equal(seededApp.submittedAt.toISOString(), later.applications[0].submittedAt);
     const [realApp] = await db.select().from(applications).where(eq(applications.id, real.id));
     assert.equal(realApp.submittedAt.toISOString(), realAt.toISOString());
-    await close();
   });
 });
