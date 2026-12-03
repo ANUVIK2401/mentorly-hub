@@ -24,7 +24,7 @@ describe("seed", () => {
     const seed = generateSeed({ projectCount: MAX_UNIQUE_PROJECTS, now: NOW });
     assert.equal(seed.projects.length, MAX_UNIQUE_PROJECTS);
     assert.equal(new Set(seed.projects.map((p) => p.slug)).size, MAX_UNIQUE_PROJECTS);
-    assert.equal(new Set(seed.instructors.map((i) => i.slug)).size, MAX_UNIQUE_PROJECTS);
+    assert.equal(new Set(seed.instructors.map((i) => i.slug)).size, seed.instructors.length);
   });
 
   it("clamps oversized requests instead of producing duplicates", () => {

@@ -95,6 +95,21 @@ function proseCase(label: string): string {
   return label.replace(/[A-Za-z0-9/]+/g, (word) => PROSE_ACRONYMS.has(word) ? word : word.toLowerCase());
 }
 
+function instructorLeadIndex(projectIndex: number, projectCount: number): number {
+  // Group projects within their industry when each industry has at least two projects.
+  const stride = projectCount >= 2 * INDUSTRIES.length ? INDUSTRIES.length : 1;
+  const first = projectIndex % stride;
+  const position = Math.floor(projectIndex / stride);
+  const count = Math.ceil((projectCount - first) / stride);
+  const groups = Math.round(count / 2.5);
+  const triples = count - 2 * groups;
+  const pairedProjects = 2 * (groups - triples);
+  const lead = position < pairedProjects
+    ? position - position % 2
+    : position - (position - pairedProjects) % 3;
+  return first + stride * lead;
+}
+
 function makeInstructor(index: number, title: string, years: number, field: string, org: Organization): Instructor {
   // A coprime stride over first x last preserves the original lead project's name and slug.
   const nameIdx = (index * 37) % (FIRST_NAMES.length * LAST_NAMES.length);
@@ -114,7 +129,7 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
   const pick = <T,>(arr: readonly T[]): T => arr[int(arr.length)];
   const today = startOfUtcDay(opts.now);
 
-  const projectCount = Math.max(1, Math.min(opts.projectCount, MAX_UNIQUE_PROJECTS));
+  const projectCount = Math.max(2, Math.min(opts.projectCount, MAX_UNIQUE_PROJECTS));
 
   const industries: Tag[] = INDUSTRIES.map((i) => ({ id: i.id, name: i.name, type: "industry" }));
   const skillMap = new Map<string, Tag>();
@@ -126,7 +141,7 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
   }
   const organizations: Organization[] = ORGANIZATIONS.map((name) => ({ id: slugify(name), name }));
 
-  const instructors: Instructor[] = [];
+  const instructorsByLead = new Map<number, Instructor>();
   const projects: Project[] = [];
   const cohorts: Cohort[] = [];
   const applications: Application[] = [];
@@ -170,10 +185,14 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
     const topic = typeof subject === "string" ? proseCase(subject) : subject.prose;
     const org = organizations[i % organizations.length];
 
+    // Keep both legacy draws for every project. Later draws determine which applications
+    // belong to each cohort, so skipping these would break date refresh for an existing seed.
     const role = industry.roles[int(industry.roles.length)];
     const years = 6 + int(15);
-    const instructor = makeInstructor(i, role, years, industry.name.toLowerCase().replace(" & ", " and "), org);
-    instructors.push(instructor);
+    const lead = instructorLeadIndex(i, projectCount);
+    const instructor = instructorsByLead.get(lead)
+      ?? makeInstructor(lead, role, years, industry.name.toLowerCase().replace(" & ", " and "), org);
+    if (lead === i) instructorsByLead.set(lead, instructor);
 
     // 3 to 5 skill tags from this industry.
     const shuffled = [...industry.skills];
@@ -202,7 +221,7 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
       ],
       deliverable,
       instructorId: instructor.id,
-      organizationId: org.id,
+      organizationId: instructor.organizationId,
       industryId: industry.id,
       skillTagIds: skillIds,
       status: "published",
@@ -284,7 +303,7 @@ export function generateSeed(opts: { projectCount: number; now: Date; seed?: num
     industries,
     skills: [...skillMap.values()],
     organizations,
-    instructors,
+    instructors: [...instructorsByLead.values()],
     projects,
     cohorts,
     applications,

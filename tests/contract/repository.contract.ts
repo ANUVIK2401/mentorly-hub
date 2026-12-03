@@ -358,9 +358,18 @@ export function runRepositoryContract(name: string, make: RepoFactory): void {
       assert.ok(row.projectId, "admin cohort rows carry the project id for admin links");
       const openForProject = (await repo.listCohortRows()).filter((r) => r.projectId === row.projectId && r.status === "open").length;
       const instructorSlug = (await repo.getProject(row.projectSlug))!.instructor.slug;
+      const instructor = (await repo.getInstructor(instructorSlug))!;
 
       assert.ok(await repo.setProjectStatus(row.projectId, "draft"));
+      assert.equal(await repo.getProject(row.projectSlug), null);
       assert.equal((await repo.getAdminStats()).openCohorts, before - openForProject);
+
+      const remaining = instructor.projects.filter((p) => p.slug !== row.projectSlug);
+      assert.deepEqual((await repo.getInstructor(instructorSlug))?.projects, remaining);
+      for (const project of remaining) {
+        const projectRow = (await repo.listProjectsAdmin({ page: 1, pageSize: 500 })).items.find((p) => p.slug === project.slug)!;
+        assert.ok(await repo.setProjectStatus(projectRow.id, "draft"));
+      }
       assert.equal(await repo.getInstructor(instructorSlug), null);
 
       const created = await repo.saveInstructor({

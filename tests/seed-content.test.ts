@@ -35,3 +35,19 @@ it("writes seed prose in sentence case and uses skills naturally", () => {
     }
   }
 });
+
+it("assigns every project to an instructor who leads two or three projects", () => {
+  for (const projectCount of [...Array.from({ length: 40 }, (_, i) => i + 1), 240, MAX_UNIQUE_PROJECTS]) {
+    const { instructors, projects } = generateSeed({ projectCount, now });
+    const organizations = new Map(instructors.map(({ id, organizationId }) => [id, organizationId]));
+    const counts = new Map(instructors.map(({ id }) => [id, 0]));
+    for (const { instructorId, organizationId } of projects) {
+      assert.equal(organizations.get(instructorId), organizationId, `organization mismatch for ${instructorId}`);
+      counts.set(instructorId, counts.get(instructorId)! + 1);
+    }
+    for (const [id, count] of counts) {
+      assert.ok(count === 2 || count === 3, `${id} leads ${count} of ${projects.length} projects`);
+    }
+    if (projectCount === 240) assert.deepEqual(new Set(counts.values()), new Set([2, 3]));
+  }
+});
