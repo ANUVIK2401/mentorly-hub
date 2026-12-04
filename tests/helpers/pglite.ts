@@ -1,4 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
+import type { Logger } from "drizzle-orm/logger";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import type { SeedData } from "@/data/seed";
@@ -11,8 +12,8 @@ export interface TestDb {
   close: () => Promise<void>;
 }
 
-const wrap = (client: PGlite): TestDb => ({
-  db: drizzle(client, { schema }) as unknown as Db,
+const wrap = (client: PGlite, logger?: Logger): TestDb => ({
+  db: drizzle(client, { schema, logger }) as unknown as Db,
   close: () => client.close(),
 });
 
@@ -35,7 +36,7 @@ export async function createTestDb(): Promise<TestDb> {
 const snapshots = new Map<string, Promise<File | Blob>>();
 
 /** A fresh database already holding `seed`. `key` must identify the seed (same key, same seed). */
-export async function createSeededTestDb(key: string, seed: SeedData): Promise<TestDb> {
+export async function createSeededTestDb(key: string, seed: SeedData, logger?: Logger): Promise<TestDb> {
   let snapshot = snapshots.get(key);
   if (!snapshot) {
     snapshot = (async () => {
@@ -49,5 +50,5 @@ export async function createSeededTestDb(key: string, seed: SeedData): Promise<T
     })();
     snapshots.set(key, snapshot);
   }
-  return wrap(new PGlite({ loadDataDir: await snapshot }));
+  return wrap(new PGlite({ loadDataDir: await snapshot }), logger);
 }

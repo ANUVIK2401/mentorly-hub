@@ -10,10 +10,15 @@ import { createSeededTestDb } from "./helpers/pglite";
 
 runRepositoryContract("postgres (PGlite)", async (count = 120) => {
   const seed = generateSeed({ projectCount: count, now: NOW });
-  const { db, close } = await createSeededTestDb(`seed-${count}`, seed);
+  let queries = 0;
+  const { db, close } = await createSeededTestDb(`seed-${count}`, seed, {
+    logQuery() {
+      queries++;
+    },
+  });
   // The factory runs inside the active contract test, so its hook owns this fixture.
   after(close);
-  return { seed, repo: createPostgresRepository(db, () => NOW) };
+  return { seed, repo: createPostgresRepository(db, () => NOW), queryCount: () => queries };
 });
 
 // PGlite is a single connection, so it cannot interleave two transactions. This one needs a real

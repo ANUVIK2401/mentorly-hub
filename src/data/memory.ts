@@ -203,6 +203,18 @@ export function createMemoryRepository(seed: SeedData, now: () => Date = () => n
   /* ---------------------------- Repository ----------------------------- */
 
   return {
+    async getCatalogSummary() {
+      const asOf = now();
+      let openCohorts = 0;
+      for (const project of published) {
+        for (const cohort of cohortsByProject.get(project.id) ?? []) {
+          const taken = seatsTaken.get(cohort.id) ?? 0;
+          if (deriveCohortStatus(cohort, taken, asOf) === "open") openCohorts++;
+        }
+      }
+      return { projects: published.length, openCohorts, industries: industries.size };
+    },
+
     async listIndustries() {
       return [...industries.values()];
     },

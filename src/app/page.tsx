@@ -34,7 +34,7 @@ export default async function Home() {
         </div>
         <div className="hero-art" aria-hidden="true"><i /><i /><i /><b /><b /><b /></div>
         <Suspense fallback={<div className="hero-metrics" role="status">Loading catalog counts…</div>}>
-          <CatalogSummary repo={repo} projectCount={featured.total} industryCount={industries.length} />
+          <CatalogSummary repo={repo} />
         </Suspense>
       </section>
 
