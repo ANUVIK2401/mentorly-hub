@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test --test-reporter=spec tests/*.test.ts",
+    "test": "tsx --test --test-reporter=spec tests/*.test.ts scripts/backfill-content.test.ts",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "db:generate": "drizzle-kit generate",
@@ -17,7 +17,8 @@
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed-db.ts",
     "db:refresh-dates": "tsx --env-file-if-exists=.env.local scripts/refresh-dates.ts",
-    "bench": "tsx scripts/bench.ts"
+    "bench": "tsx scripts/bench.ts",
+    "db:backfill-content": "tsx scripts/backfill-content.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.3",
