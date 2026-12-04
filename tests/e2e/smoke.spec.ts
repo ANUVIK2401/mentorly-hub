@@ -16,6 +16,31 @@ async function adminLogin(page: Page) {
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 }
 
+test("About showcases the student and admin workflows and architecture", async ({ page }) => {
+  await page.goto("/");
+  const about = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" });
+  await about.click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(about).toHaveAttribute("aria-current", "page");
+
+  await expect(page).toHaveTitle("About | Mentorly Hub");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "About Mentorly Hub");
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /\/about$/);
+  await expect(page.getByRole("heading", { name: "About Mentorly Hub" })).toBeVisible();
+  for (const name of ["What students can do", "What admins can do", "How it is built"]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await expect(page.getByRole("img", { name: "Mentorly Hub architecture" })).toBeVisible();
+
+  await expect(page.getByText("synthetic data", { exact: true })).toBeVisible();
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toContainText("All projects, people and organizations shown are fictional.");
+  await expect(footer.getByRole("link", { name: "Built by Anuvik Thota" }))
+    .toHaveAttribute("href", "https://github.com/ANUVIK2401/mentorly-hub");
+  await page.getByRole("link", { name: "Browse projects" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+});
+
 test.describe("public catalog", () => {
   test("shows the catalog with count, filters, search, layout and pagination", async ({ page }) => {
     await page.goto("/");
