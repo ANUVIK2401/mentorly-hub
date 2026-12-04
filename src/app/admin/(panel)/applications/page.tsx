@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { ResponsiveCell } from "@/components/responsive-cell";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { getRepo } from "@/data";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/data/types";
@@ -9,7 +10,7 @@ import { APPLICATION_STATUS_LABEL, formatDate, formatDateTime, plural } from "@/
 import { first, hrefWith, toPositiveInt, type SearchParams } from "@/lib/query";
 import { updateStatuses } from "../actions";
 
-export const metadata: Metadata = { title: "Applications" };
+export const metadata = pageMetadata("Applications", "Filter, review and update project applications.");
 const PAGE_SIZE = 25;
 
 export default async function AdminApplications({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -73,13 +74,13 @@ export default async function AdminApplications({ searchParams }: { searchParams
 
       <form method="GET" action="/admin/applications" className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] p-3">
         {cohortId ? <input type="hidden" name="cohort" value={cohortId} /> : null}
-        <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex w-full min-w-0 flex-col sm:flex-1 gap-1 text-xs font-medium text-muted">
           Search name, email, school, project
           <input
             type="search"
             name="q"
             defaultValue={q}
-            className="h-10 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
+            className="h-10 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted">
@@ -122,33 +123,33 @@ export default async function AdminApplications({ searchParams }: { searchParams
           <span className="text-muted">Accepting into a full cohort adds the student to the waitlist instead.</span>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
-          <table className="w-full min-w-[56rem] text-left text-sm">
-            <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th scope="col" className="w-10 px-3 py-2">
+        <div className="admin-table section-panel">
+          <table role="table" className="w-full text-left text-sm">
+            <thead role="rowgroup" className="border-b border-line text-xs uppercase tracking-wide text-muted">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="w-10 px-3 py-2">
                   <span className="sr-only">Select</span>
                 </th>
-                <th scope="col" className="px-3 py-2">Student</th>
-                <th scope="col" className="px-3 py-2">Project and cohort</th>
-                <th scope="col" className="px-3 py-2">Submitted</th>
-                <th scope="col" className="px-3 py-2">Status</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Student</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Project and cohort</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Submitted</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Status</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {result.items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-3 py-10 text-center text-muted">
+                <tr role="row">
+                  <td role="cell" colSpan={5} className="px-3 py-10 text-center text-muted">
                     No applications match.
                   </td>
                 </tr>
               ) : (
                 result.items.map((a) => (
-                  <tr key={a.id} className="border-b border-line align-top last:border-0">
-                    <td className="px-3 py-3">
+                  <tr role="row" key={a.id} className="border-b border-line align-top md:last:border-0">
+                    <ResponsiveCell label="Select" className="md:px-3 md:py-3">
                       <input type="checkbox" name="ids" value={a.id} aria-label={`Select ${a.student.name}`} className="h-4 w-4 accent-[var(--accent)]" />
-                    </td>
-                    <td className="px-3 py-3">
+                    </ResponsiveCell>
+                    <ResponsiveCell label="Student" className="md:px-3 md:py-3">
                       <p className="font-medium">
                         <Link href={`/admin/applications/${a.id}`} className="text-accent hover:underline">
                           {a.student.name}
@@ -162,8 +163,8 @@ export default async function AdminApplications({ searchParams }: { searchParams
                         <summary className="cursor-pointer text-accent">Statement</summary>
                         <p className="mt-1 max-w-md whitespace-pre-wrap text-muted">{a.statement}</p>
                       </details>
-                    </td>
-                    <td className="px-3 py-3">
+                    </ResponsiveCell>
+                    <ResponsiveCell label="Project and cohort" className="md:px-3 md:py-3">
                       <Link href={`/admin/projects/${a.projectId}`} className="font-medium hover:underline">
                         {a.projectTitle}
                       </Link>
@@ -173,11 +174,11 @@ export default async function AdminApplications({ searchParams }: { searchParams
                       <Link href={hrefWith("/admin/applications", { cohort: a.cohortId })} className="text-xs text-accent underline">
                         This cohort only
                       </Link>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-muted">{formatDateTime(a.submittedAt)}</td>
-                    <td className="px-3 py-3">
+                    </ResponsiveCell>
+                    <ResponsiveCell label="Submitted" className="md:whitespace-nowrap md:px-3 md:py-3 text-muted">{formatDateTime(a.submittedAt)}</ResponsiveCell>
+                    <ResponsiveCell label="Status" className="md:px-3 md:py-3">
                       <ApplicationStatusBadge status={a.status} />
-                    </td>
+                    </ResponsiveCell>
                   </tr>
                 ))
               )}

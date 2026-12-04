@@ -47,10 +47,10 @@ export function ApplyForm({ cohortId }: { cohortId: string }) {
   });
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={action} className="section-panel relative space-y-5 p-4 sm:p-6" noValidate>
       <input type="hidden" name="cohortId" value={cohortId} />
       {/* Honeypot: hidden from people and assistive tech, tempting to bots. */}
-      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+      <div aria-hidden className="sr-only">
         <label>
           Website
           <input type="text" name="website" tabIndex={-1} autoComplete="off" />

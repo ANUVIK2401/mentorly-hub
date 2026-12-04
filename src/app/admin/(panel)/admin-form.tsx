@@ -21,7 +21,7 @@ export function AdminForm({ action, fields, defaults, hidden = {}, submitLabel }
   const values = state.status === "error" ? state.values : defaults;
 
   return (
-    <form action={formAction} className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2" noValidate>
+    <form action={formAction} className="section-panel grid grid-cols-[minmax(0,1fr)] gap-5 p-4 sm:grid-cols-2 sm:p-6" noValidate>
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -82,7 +82,7 @@ export function AdminForm({ action, fields, defaults, hidden = {}, submitLabel }
         <button
           type="submit"
           disabled={pending}
-          className="h-11 rounded-lg btn-primary px-6 text-sm font-semibold "
+          className="button btn-primary"
         >
           {pending ? "Saving…" : submitLabel}
         </button>

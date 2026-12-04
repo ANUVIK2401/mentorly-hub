@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRepo } from "@/data";
@@ -7,7 +7,7 @@ import { AdminForm } from "../../../../admin-form";
 import { saveCohortAction } from "../../../../save-actions";
 import { COHORT_FIELDS, cohortDefaults } from "../../../cohort-fields";
 
-export const metadata: Metadata = { title: "Add cohort" };
+export const metadata = pageMetadata("Add cohort", "Schedule a cohort and set its capacity and application deadline.");
 
 export default async function NewCohort({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();

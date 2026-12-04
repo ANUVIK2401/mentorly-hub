@@ -19,6 +19,9 @@ async function adminLogin(page: Page) {
 test.describe("public catalog", () => {
   test("shows the catalog with count, filters, search, layout and pagination", async ({ page }) => {
     await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Build work");
+    await page.getByRole("link", { name: "Explore projects" }).click();
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Find a project");
     await expect(page.getByText("240 projects")).toBeVisible();
@@ -174,7 +177,8 @@ test.describe.serial("apply, review and export", () => {
 
   test("form validates, then a student can apply once", async ({ page }) => {
     await page.goto("/projects?open=1");
-    await page.locator("article h3 a").first().click();
+    // Keep the first cohort available for the near-capacity scenario.
+    await page.locator("article h3 a").nth(1).click();
     await page.getByRole("link", { name: "Apply to this cohort" }).first().click();
     await expect(page).toHaveURL(/\/apply\//);
     const applyUrl = page.url();
@@ -264,7 +268,15 @@ test.describe.serial("apply, review and export", () => {
   });
   test("accepting into a full cohort turns the extras into waitlist entries", async ({ page }) => {
     await adminLogin(page);
-    // the seeded demo cohort has one seat left and several pending applicants
+    const nearCapacity = page.getByRole("region", { name: "Cohorts near capacity" });
+    const cohort = nearCapacity.getByRole("link", { name: /Discounted Cash Flow Valuation/ });
+    await expect(cohort).toBeVisible();
+    const accepted = page.getByRole("region", { name: "Applications by status" }).getByRole("listitem").filter({
+      has: page.getByRole("link", { name: "Accepted", exact: true }),
+    }).locator("span");
+    const acceptedCount = Number((await accepted.innerText()).replaceAll(",", ""));
+
+    // The seeded demo cohort has one seat left and several pending applicants.
     await page.goto("/admin/applications?cohort=coh-prj-1-1&status=submitted");
     const rows = page.locator("tbody tr");
     const n = await rows.count();
@@ -274,7 +286,12 @@ test.describe.serial("apply, review and export", () => {
     await page.getByRole("button", { name: "Apply to selected" }).click();
     await expect(page.getByRole("status")).toContainText(/became waitlist entries/);
 
-    // the cohort is now full, and the public page agrees
+    // A fresh overview reflects the accepted application and the cohort leaving the near-capacity list.
+    await page.goto("/admin");
+    await expect(accepted).toHaveText((acceptedCount + 1).toLocaleString("en-US"));
+    await expect(cohort).toHaveCount(0);
+
+    // The cohort is now full, and the public page agrees.
     await page.goto("/admin/cohorts?status=full");
     await expect(page.locator("tbody tr", { hasText: "Discounted Cash Flow Valuation" }).first()).toBeVisible();
     await page.goto("/apply/coh-prj-1-1");

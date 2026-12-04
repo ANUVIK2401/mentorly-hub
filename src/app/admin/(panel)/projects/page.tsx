@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { ResponsiveCell } from "@/components/responsive-cell";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { getRepo } from "@/data";
 import { PROJECT_STATUSES, type ProjectStatus } from "@/data/types";
@@ -7,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { plural } from "@/lib/format";
 import { first, hrefWith, toPositiveInt, type SearchParams } from "@/lib/query";
 
-export const metadata: Metadata = { title: "Projects" };
+export const metadata = pageMetadata("Projects", "Manage the projects and publication status for the catalog.");
 const PAGE_SIZE = 25;
 const STATUS_LABEL: Record<ProjectStatus, string> = { draft: "Draft", published: "Published", archived: "Archived" };
 const STATUS_STYLE: Record<ProjectStatus, string> = {
@@ -47,16 +48,16 @@ export default async function AdminProjects({ searchParams }: { searchParams: Pr
 
       <div className="flex flex-wrap items-end gap-3">
         <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
-          <Link href={hrefWith("/admin/projects", { q })} className={chip(!status)}>
+          <Link href={hrefWith("/admin/projects", { q })} className={chip(!status)} aria-current={!status ? "true" : undefined}>
             All
           </Link>
           {PROJECT_STATUSES.map((s) => (
-            <Link key={s} href={hrefWith("/admin/projects", { status: s, q })} className={chip(status === s)}>
+            <Link key={s} href={hrefWith("/admin/projects", { status: s, q })} className={chip(status === s)} aria-current={status === s ? "true" : undefined}>
               {STATUS_LABEL[s]}
             </Link>
           ))}
         </nav>
-        <form method="GET" action="/admin/projects" className="ml-auto flex gap-2">
+        <form method="GET" action="/admin/projects" className="flex w-full min-w-0 gap-2 sm:ml-auto sm:w-auto">
           {status ? <input type="hidden" name="status" value={status} /> : null}
           <label className="sr-only" htmlFor="q">
             Search projects
@@ -67,7 +68,7 @@ export default async function AdminProjects({ searchParams }: { searchParams: Pr
             name="q"
             defaultValue={q}
             placeholder="Title, slug, instructor…"
-            className="h-10 w-64 rounded-md border border-line-strong bg-surface px-3 text-sm"
+            className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 text-sm"
           />
           <button type="submit" className="h-10 rounded-md border border-line px-3 text-sm hover:border-accent">
             Search
@@ -75,38 +76,38 @@ export default async function AdminProjects({ searchParams }: { searchParams: Pr
         </form>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
-        <table className="w-full min-w-[48rem] text-left text-sm">
-          <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-            <tr>
-              <th scope="col" className="px-3 py-2">Project</th>
-              <th scope="col" className="px-3 py-2">Instructor</th>
-              <th scope="col" className="px-3 py-2">Industry</th>
-              <th scope="col" className="px-3 py-2">Cohorts</th>
-              <th scope="col" className="px-3 py-2">Status</th>
+      <div className="admin-table section-panel">
+        <table role="table" className="w-full text-left text-sm">
+          <thead role="rowgroup" className="border-b border-line text-xs uppercase tracking-wide text-muted">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="px-3 py-2">Project</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Instructor</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Industry</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Cohorts</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Status</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {result.items.map((p) => (
-              <tr key={p.id} className="border-b border-line last:border-0">
-                <td className="px-3 py-2">
+              <tr role="row" key={p.id} className="border-b border-line md:last:border-0">
+                <ResponsiveCell label="Project" className="md:px-3 md:py-2">
                   <Link href={`/admin/projects/${p.id}`} className="font-medium text-accent hover:underline">
                     {p.title}
                   </Link>
-                </td>
-                <td className="px-3 py-2">{p.instructorName}</td>
-                <td className="px-3 py-2">{p.industryName}</td>
-                <td className="px-3 py-2">{p.cohortCount}</td>
-                <td className="px-3 py-2">
+                </ResponsiveCell>
+                <ResponsiveCell label="Instructor" className="md:px-3 md:py-2">{p.instructorName}</ResponsiveCell>
+                <ResponsiveCell label="Industry" className="md:px-3 md:py-2">{p.industryName}</ResponsiveCell>
+                <ResponsiveCell label="Cohorts" className="md:px-3 md:py-2">{p.cohortCount}</ResponsiveCell>
+                <ResponsiveCell label="Status" className="md:px-3 md:py-2">
                   <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[p.status]}`}>
                     {STATUS_LABEL[p.status]}
                   </span>
-                </td>
+                </ResponsiveCell>
               </tr>
             ))}
             {result.items.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-muted">
+              <tr role="row">
+                <td role="cell" colSpan={5} className="px-3 py-8 text-center text-muted">
                   No projects match.
                 </td>
               </tr>

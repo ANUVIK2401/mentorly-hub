@@ -1,126 +1,100 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getRepo } from "@/data";
 import { CohortStatusBadge, TagChip } from "@/components/badges";
+import { pageMetadata } from "@/components/page-metadata";
+import { ProfileMark } from "@/components/profile-mark";
 import { formatDate, plural } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
+const loadProject = cache((slug: string) => getRepo().getProject(slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getRepo().getProject(slug);
-  if (!project) return { title: "Project not found" };
-  return { title: project.title, description: project.summary };
+  const project = await loadProject(slug);
+  return project
+    ? pageMetadata(project.title, project.summary, `/projects/${encodeURIComponent(slug)}`)
+    : { title: "Project not found", robots: { index: false } };
 }
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const project = await getRepo().getProject(slug);
+  const project = await loadProject(slug);
   if (!project) notFound();
 
   return (
-    <div className="space-y-8">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/projects" className="hover:underline">
-          Projects
-        </Link>
-        {" / "}
-        <Link href={`/projects?industry=${project.industry.id}`} className="hover:underline">
-          {project.industry.name}
-        </Link>
+    <div className="space-y-6 lg:space-y-8">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href="/projects" className="text-link">Projects</Link>
+        <span aria-hidden="true" className="text-muted">/</span>
+        <Link href={`/projects?industry=${encodeURIComponent(project.industry.id)}`} className="text-link">{project.industry.name}</Link>
       </nav>
 
-      <header className="space-y-3">
-        <p className="rise-in flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-          <span aria-hidden className="h-1.5 w-1.5 rotate-45 bg-gold" />
-          {project.industry.name}
-        </p>
-        <h1 className="rise-in max-w-3xl text-3xl font-semibold leading-tight sm:text-5xl">{project.title}</h1>
-        <p className="max-w-3xl text-lg text-muted">{project.summary}</p>
+      <header className="detail-hero space-y-4">
+        <p className="eyebrow">{project.industry.name}</p>
+        <h1 className="page-heading max-w-4xl text-left">{project.title}</h1>
+        <p className="hero-description">{project.summary}</p>
         <div className="flex flex-wrap gap-1.5">
-          {project.skills.map((s) => (
-            <TagChip key={s.id}>{s.name}</TagChip>
-          ))}
+          {project.skills.map(({ id, name }) => <TagChip key={id}>{name}</TagChip>)}
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.56fr)] lg:gap-8">
+        <aside aria-labelledby="cohorts-heading" className="section-panel row-start-1 space-y-4 p-5 lg:sticky lg:top-20 lg:col-start-2">
+          <h2 id="cohorts-heading" className="text-2xl">Cohorts and applications</h2>
+          {project.cohorts.length === 0 ? (
+            <p className="text-sm text-muted">No cohorts are scheduled yet.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {project.cohorts.map((cohort) => (
+                <li key={cohort.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
+                  <CohortStatusBadge status={cohort.status} />
+                  <p className="font-semibold">{formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}</p>
+                  <p className="text-sm text-muted">
+                    Apply by {formatDate(cohort.applicationDeadline)} · {plural(cohort.maxStudents, "seat")} total
+                    {cohort.status === "open" ? ` · ${cohort.seatsLeft} left` : null}
+                  </p>
+                  {cohort.status === "open" ? <Link href={`/apply/${cohort.id}`} className="button btn-primary w-full">Apply to this cohort <span aria-hidden="true">→</span></Link> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+
+        <div className="space-y-8 lg:col-start-1 lg:row-start-1">
           <section className="space-y-3">
-            <h2 className="text-xl font-semibold">About this project</h2>
-            {project.description.split("\n\n").map((para, i) => (
-              <p key={i} className="max-w-prose leading-relaxed">
-                {para}
-              </p>
+            <h2 className="text-3xl">About this project</h2>
+            {project.description.split("\n\n").map((paragraph, index) => (
+              <p key={index} className="max-w-prose text-muted">{paragraph}</p>
             ))}
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl font-semibold">What you will learn</h2>
-            <ul className="max-w-prose list-disc space-y-1.5 pl-5">
-              {project.learningGoals.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
+          <section className="space-y-3 border-t border-line pt-6">
+            <h2 className="text-3xl">What you will learn</h2>
+            <ul className="max-w-prose list-disc space-y-2 pl-5 marker:text-gold-ink">
+              {project.learningGoals.map((goal) => <li key={goal}>{goal}</li>)}
             </ul>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl font-semibold">What you will produce</h2>
-            <p className="max-w-prose rounded-2xl border border-gold/40 bg-gold-soft p-5 leading-relaxed text-ink">{project.deliverable}</p>
+          <section className="space-y-3 rounded-xl border border-line bg-gold-soft p-5 sm:p-6">
+            <h2 className="text-2xl">What you will produce</h2>
+            <p className="max-w-prose">{project.deliverable}</p>
+          </section>
+
+          <section aria-labelledby="instructor-heading" className="section-panel space-y-3 p-5 sm:p-6">
+            <h2 id="instructor-heading" className="text-2xl">Your instructor</h2>
+            <div className="flex items-center gap-3">
+              <ProfileMark name={project.instructor.name} />
+              <div>
+                <Link href={`/instructors/${project.instructor.slug}`} className="text-link">{project.instructor.name}</Link>
+                <p className="text-sm text-muted">{project.instructor.title}, {project.organization.name}</p>
+              </div>
+            </div>
+            <p className="max-w-prose text-sm text-muted">{project.instructorBio}</p>
           </section>
         </div>
-
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <section aria-labelledby="cohorts-h" className="glass space-y-3 rounded-3xl p-6">
-            <h2 id="cohorts-h" className="text-lg font-semibold">
-              Cohorts and applications
-            </h2>
-            {project.cohorts.length === 0 ? (
-              <p className="text-sm text-muted">No cohorts are scheduled yet.</p>
-            ) : (
-              <ul className="space-y-4">
-                {project.cohorts.map((c) => (
-                  <li key={c.id} className="space-y-2 border-t border-line pt-3 first:border-0 first:pt-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium">
-                        {formatDate(c.startDate)} to {formatDate(c.endDate)}
-                      </p>
-                      <CohortStatusBadge status={c.status} />
-                    </div>
-                    <p className="text-sm text-muted">
-                      Apply by {formatDate(c.applicationDeadline)} · {plural(c.maxStudents, "seat")} total
-                      {c.status === "open" ? ` · ${c.seatsLeft} left` : ""}
-                    </p>
-                    {c.status === "open" ? (
-                      <Link
-                        href={`/apply/${c.id}`}
-                        className="inline-flex h-10 items-center rounded-lg btn-primary px-4 text-sm font-semibold"
-                      >
-                        Apply to this cohort
-                      </Link>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section aria-labelledby="instructor-h" className="space-y-2 rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] p-5">
-            <h2 id="instructor-h" className="text-lg font-semibold">
-              Your instructor
-            </h2>
-            <p className="font-medium">
-              <Link href={`/instructors/${project.instructor.slug}`} className="hover:underline">
-                {project.instructor.name}
-              </Link>
-            </p>
-            <p className="text-sm text-muted">
-              {project.instructor.title}, {project.organization.name}
-            </p>
-            <p className="text-sm leading-relaxed">{project.instructorBio}</p>
-          </section>
-        </aside>
       </div>
     </div>
   );

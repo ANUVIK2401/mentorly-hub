@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { ResponsiveCell } from "@/components/responsive-cell";
+import { pageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRepo } from "@/data";
@@ -11,7 +12,7 @@ import { AdminForm } from "../../admin-form";
 import { saveProjectAction, setProjectStatusAction } from "../../save-actions";
 import { projectDefaults, projectFields } from "../project-fields";
 
-export const metadata: Metadata = { title: "Edit project" };
+export const metadata = pageMetadata("Edit project", "Edit a project, manage its cohorts and update publication status.");
 
 const NOTICES: Record<string, string> = {
   "1": "Project saved.",
@@ -100,29 +101,29 @@ export default async function EditProject({
             No cohorts yet. Students can only apply once a cohort exists.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-              <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-                <tr>
-                  <th scope="col" className="px-3 py-2">Starts</th>
-                  <th scope="col" className="px-3 py-2">Apply by</th>
-                  <th scope="col" className="px-3 py-2">Seats</th>
-                  <th scope="col" className="px-3 py-2">Status</th>
-                  <th scope="col" className="px-3 py-2"><span className="sr-only">Edit</span></th>
+          <div className="admin-table section-panel">
+            <table role="table" className="w-full text-left text-sm">
+              <thead role="rowgroup" className="border-b border-line text-xs uppercase tracking-wide text-muted">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-3 py-2">Starts</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Apply by</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Seats</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Status</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2"><span className="sr-only">Edit</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {cohorts.map((c) => (
-                  <tr key={c.id} className="border-b border-line last:border-0">
-                    <td className="px-3 py-2">{formatDate(c.startDate)}</td>
-                    <td className="px-3 py-2">{formatDate(c.applicationDeadline)}</td>
-                    <td className="px-3 py-2">{c.seatsTaken} / {c.maxStudents}</td>
-                    <td className="px-3 py-2"><CohortStatusBadge status={c.status} /></td>
-                    <td className="px-3 py-2 text-right">
+                  <tr role="row" key={c.id} className="border-b border-line md:last:border-0">
+                    <ResponsiveCell label="Starts" className="md:px-3 md:py-2">{formatDate(c.startDate)}</ResponsiveCell>
+                    <ResponsiveCell label="Apply by" className="md:px-3 md:py-2">{formatDate(c.applicationDeadline)}</ResponsiveCell>
+                    <ResponsiveCell label="Seats" className="md:px-3 md:py-2">{c.seatsTaken} / {c.maxStudents}</ResponsiveCell>
+                    <ResponsiveCell label="Status" className="md:px-3 md:py-2"><CohortStatusBadge status={c.status} /></ResponsiveCell>
+                    <ResponsiveCell label="Action" className="md:px-3 md:py-2 md:text-right">
                       <Link href={`/admin/projects/${id}/cohorts/${c.id}`} className="text-accent underline">
                         Edit
                       </Link>
-                    </td>
+                    </ResponsiveCell>
                   </tr>
                 ))}
               </tbody>

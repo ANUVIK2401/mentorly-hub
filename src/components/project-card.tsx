@@ -1,123 +1,56 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import type { ProjectCard as Card } from "@/data/types";
 import { formatDate, plural } from "@/lib/format";
 import { CohortStatusBadge, TagChip } from "./badges";
 
-const FEW_SEATS = 3;
-const MAX_STAGGER = 11; // entrance stagger stops growing after a dozen cards
-
 function CohortLine({ card }: { card: Card }) {
-  const c = card.featuredCohort;
-  if (!c) return <span className="text-muted">No cohorts scheduled</span>;
-  if (c.status === "open") {
-    const few = c.seatsLeft <= FEW_SEATS;
-    return (
-      <span>
-        Starts {formatDate(c.startDate)} ·{" "}
-        <strong className={few ? "text-gold-ink" : "text-ink"}>
-          {few ? "Only " : ""}
-          {plural(c.seatsLeft, "seat")} left
-        </strong>
-      </span>
-    );
-  }
-  if (c.status === "completed") return <span className="text-muted">Last ran {formatDate(c.startDate)}</span>;
-  return <span className="text-muted">Starts {formatDate(c.startDate)}</span>;
-}
-
-function IndustryLabel({ name }: { name: string }) {
+  const cohort = card.featuredCohort;
+  if (!cohort) return <span>No cohorts scheduled</span>;
+  const date = formatDate(cohort.startDate);
+  if (cohort.status === "completed") return <span>Last ran {date}</span>;
   return (
-    <p className="flex min-w-0 items-start gap-2 text-[11px] font-semibold uppercase leading-tight tracking-[0.14em] text-accent">
-      <span aria-hidden className="mt-[3px] h-1.5 w-1.5 shrink-0 rotate-45 bg-gold" />
-      {name}
-    </p>
+    <span>
+      Starts {date}
+      {cohort.status === "open" ? <> · <strong className="text-ink">{plural(cohort.seatsLeft, "seat")} left</strong></> : null}
+    </span>
   );
 }
 
-export function ProjectCard({ card, layout, index = 0 }: { card: Card; layout: "grid" | "list"; index?: number }) {
-  const shown = card.skills.slice(0, 3);
-  const extra = card.skills.length - shown.length;
-  const href = `/projects/${card.slug}`;
-  const stagger = { "--i": Math.min(index, MAX_STAGGER) } as CSSProperties;
-
-  const tags = (
-    <div className="flex flex-wrap gap-1.5">
-      {shown.map((s) => (
-        <TagChip key={s.id}>{s.name}</TagChip>
-      ))}
-      {extra > 0 ? <TagChip>+{extra} more</TagChip> : null}
-    </div>
-  );
-
-  // The instructor link sits above the card-wide project link (z-10), so both stay clickable.
-  const byline = (
-    <p className="text-sm text-muted">
-      <Link
-        href={`/instructors/${card.instructor.slug}`}
-        className="relative z-10 font-medium text-ink underline-offset-4 hover:text-accent hover:underline"
-      >
-        {card.instructor.name}
-      </Link>
-      {" · "}
-      {card.instructor.title}, {card.organization.name}
-    </p>
-  );
-
-  // The title link stretches over the whole card, so any click on the card opens the project.
-  const title = (
-    <h3 className="text-xl font-semibold leading-snug">
-      <Link
-        href={href}
-        className="transition-colors duration-150 after:absolute after:inset-0 after:content-[''] group-hover:text-accent"
-      >
-        {card.title}
-      </Link>
-    </h3>
-  );
-
-  if (layout === "list") {
-    return (
-      <article
-        style={stagger}
-        className="rise-in card-lift group relative grid gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6"
-      >
-        <div className="space-y-2.5">
-          <IndustryLabel name={card.industry.name} />
-          {title}
-          {byline}
-          {tags}
-        </div>
-        <div className="flex flex-col items-start gap-2 text-sm sm:items-end">
-          {card.featuredCohort ? <CohortStatusBadge status={card.featuredCohort.status} /> : null}
-          <CohortLine card={card} />
-        </div>
-      </article>
-    );
-  }
+export function ProjectCard({ card, layout }: { card: Card; layout: "grid" | "list" }) {
+  const cohort = card.featuredCohort;
+  const list = layout === "list";
+  const skills = card.skills.slice(0, 3);
+  const extra = card.skills.length - skills.length;
 
   return (
-    <article
-      style={stagger}
-      className="rise-in card-lift group relative flex flex-col gap-3.5 overflow-hidden rounded-2xl border border-line bg-surface p-6"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <IndustryLabel name={card.industry.name} />
-        {card.featuredCohort ? <CohortStatusBadge status={card.featuredCohort.status} /> : null}
+    <article className={`project-card section-panel card-lift group relative grid gap-5 p-5 ${list ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" : "grid-rows-[1fr_auto]"}`}>
+      <div className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="eyebrow uppercase">{card.industry.name}</p>
+          {!list && cohort ? <CohortStatusBadge status={cohort.status} /> : null}
+        </div>
+        <h3 className="text-2xl">
+          <Link href={`/projects/${card.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:text-accent">
+            {card.title}
+          </Link>
+        </h3>
+        {!list ? <p className="line-clamp-3 text-sm text-muted">{card.summary}</p> : null}
+        <div className="flex flex-wrap gap-1.5">
+          {skills.map(({ id, name }) => <TagChip key={id}>{name}</TagChip>)}
+          {extra > 0 ? <TagChip>+{extra} more</TagChip> : null}
+        </div>
       </div>
-      {title}
-      <p className="line-clamp-3 text-sm leading-relaxed text-muted">{card.summary}</p>
-      {tags}
-      <div className="mt-auto space-y-1.5 border-t border-line pt-4 text-sm">
-        {byline}
-        <div className="flex items-center justify-between gap-3">
+      <div className={`grid gap-2 border-t border-line pt-3 text-sm text-muted ${list ? "sm:justify-items-end sm:border-t-0 sm:pt-0 sm:text-right" : ""}`}>
+        {list && cohort ? <CohortStatusBadge status={cohort.status} /> : null}
+        <p>
+          <Link href={`/instructors/${card.instructor.slug}`} className="relative z-10 font-semibold text-accent underline underline-offset-3">
+            {card.instructor.name}
+          </Link>
+          <span className="block text-xs">{card.instructor.title}, {card.organization.name}</span>
+        </p>
+        <div className="flex items-center justify-between gap-2">
           <CohortLine card={card} />
-          <span
-            aria-hidden
-            className="text-accent opacity-0 transition duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:transition-none"
-          >
-            →
-          </span>
+          {!list ? <span aria-hidden="true" className="text-gold-ink">↗</span> : null}
         </div>
       </div>
     </article>

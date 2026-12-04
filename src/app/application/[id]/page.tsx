@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { privatePageMetadata } from "@/components/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRepo } from "@/data";
@@ -9,7 +9,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 type Props = { params: Promise<{ id: string }> };
 
 // This URL is a capability link: anyone holding it can see the status. Keep it out of search engines.
-export const metadata: Metadata = { title: "Application status", robots: { index: false, follow: false } };
+export const metadata = privatePageMetadata("Application status", "Check the status of a Mentorly Hub project application.");
 
 const NEXT_STEPS: Record<ApplicationStatus, string> = {
   submitted: "We have your application. A reviewer will look at it before the application deadline.",
@@ -28,13 +28,14 @@ export default async function ApplicationStatusPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold">Application received</h1>
+      <header className="space-y-3">
+        <p className="eyebrow">Application status</p>
+        <h1 className="text-4xl">Application received</h1>
         <p className="text-muted">Thanks, {app.studentName}. Bookmark this page to check your status.</p>
       </header>
 
-      <section className="space-y-4 rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] p-6">
-        <div className="flex items-center justify-between gap-3">
+      <section className="section-panel space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">
             <Link href={`/projects/${app.projectSlug}`} className="hover:underline">
               {app.projectTitle}
