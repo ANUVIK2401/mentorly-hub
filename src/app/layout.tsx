@@ -53,6 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <nav aria-label="Main" className="flex flex-wrap gap-1">
               <NavLink href="/projects">Projects</NavLink>
               <NavLink href="/instructors">Instructors</NavLink>
+              <NavLink href="/about">About</NavLink>
               <NavLink href="/admin">Admin</NavLink>
             </nav>
           </div>
@@ -63,7 +64,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="site-footer">
           <div className="frame flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
             <Link className="wordmark" href="/">{SITE_NAME}</Link>
-            <p className="text-xs text-muted">Reference build. All projects, people and organizations shown are fictional.</p>
+            <div className="space-y-1 text-xs text-muted">
+              <p>Reference build. All projects, people and organizations shown are fictional.</p>
+              <p>
+                <a className="text-link" href="https://github.com/ANUVIK2401/mentorly-hub">Built by Anuvik Thota</a>
+              </p>
+            </div>
           </div>
         </footer>
       </body>
