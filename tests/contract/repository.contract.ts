@@ -10,6 +10,7 @@ export const CONTRACT_NOW = new Date("2026-10-01T12:00:00Z");
 export interface RepoUnderTest {
   seed: SeedData;
   repo: Repository;
+  queryCount?: () => number;
 }
 /** Builds a fresh, isolated repository over a seed of `projectCount` projects (default 120). */
 export type RepoFactory = (projectCount?: number) => Promise<RepoUnderTest>;
@@ -22,12 +23,97 @@ const student = {
   graduationYear: 2027,
 };
 
+/** The previous catalog summary component's reads, kept as the parity and timing baseline. */
+async function countPreviousOpenCohorts(repo: Repository) {
+  let openCohorts = 0;
+  let pageCount = 1;
+  const visited = new Set<string>();
+  for (let page = 1; page <= pageCount; page++) {
+    const result = await repo.listProjects({ openOnly: true, page, pageSize: 100 });
+    if (result.page !== page) break;
+    pageCount = result.pageCount;
+    const slugs = result.items.map(({ slug }) => slug).filter((slug) => !visited.has(slug));
+    for (const slug of slugs) visited.add(slug);
+    for (let offset = 0; offset < slugs.length; offset += 8) {
+      const details = await Promise.all(slugs.slice(offset, offset + 8).map((slug) => repo.getProject(slug)));
+      openCohorts += details.reduce((total, project) => total + (project?.cohorts.filter(({ status }) => status === "open").length ?? 0), 0);
+    }
+  }
+  return openCohorts;
+}
+
 /**
  * Behavior every Repository implementation must satisfy. Run it once per implementation
  * (memory in tests/repository.test.ts, Postgres in tests/repository.postgres.test.ts).
  */
 export function runRepositoryContract(name: string, make: RepoFactory): void {
   describe(`${name}: catalog queries`, () => {
+    it("matches the previous home summary on 240 projects within the SQL query budget", async (t) => {
+      const { repo, seed, queryCount } = await make(240);
+      assert.equal(seed.projects.length, 240);
+      await repo.listIndustries(); // Open the test connection outside the timed reads.
+      const beforeHomeReads = queryCount?.() ?? 0;
+      const homeStarted = performance.now();
+      const [featured, industries] = await Promise.all([
+        repo.listProjects({ page: 1, pageSize: 3 }),
+        repo.listIndustries(),
+      ]);
+      const homeReadsMs = performance.now() - homeStarted;
+      const before = queryCount?.() ?? 0;
+      const baselineStarted = performance.now();
+      const openCohorts = await countPreviousOpenCohorts(repo);
+      const baselineMs = performance.now() - baselineStarted;
+      const afterBaseline = queryCount?.() ?? 0;
+      const baseline = { projects: featured.total, openCohorts, industries: industries.length };
+      if (queryCount) {
+        t.diagnostic(`Featured projects and industry links: ${before - beforeHomeReads} queries, ${homeReadsMs.toFixed(2)} ms`);
+        t.diagnostic(`Previous summary: ${afterBaseline - before} queries, ${baselineMs.toFixed(2)} ms, ${JSON.stringify(baseline)}`);
+      }
+      const summaryStarted = performance.now();
+      const summary = await repo.getCatalogSummary();
+      const summaryMs = performance.now() - summaryStarted;
+      if (queryCount) {
+        const queries = queryCount() - afterBaseline;
+        t.diagnostic(`Aggregate summary: ${queries} queries, ${summaryMs.toFixed(2)} ms, ${JSON.stringify(summary)}`);
+        assert.ok(queries >= 1 && queries <= 2, `summary issued ${queries} queries`);
+      }
+      assert.deepEqual(summary, baseline);
+    });
+
+    it("counts each open cohort on a project, including one with a deadline today", async () => {
+      const { repo, seed } = await make(2);
+      const project = seed.projects[0];
+      const baseline = await repo.getCatalogSummary();
+      const cohort = {
+        projectId: project.id,
+        startDate: "2026-10-08",
+        endDate: "2026-12-03",
+        applicationDeadline: "2026-10-01",
+        minStudents: 1,
+        maxStudents: 5,
+      };
+      const created = await repo.saveCohort(cohort);
+      assert.ok(created.ok);
+      assert.deepEqual(await repo.getCatalogSummary(), { ...baseline, openCohorts: baseline.openCohorts + 1 });
+
+      const closed = await repo.saveCohort({ ...cohort, id: created.id, applicationDeadline: "2026-09-30" });
+      assert.ok(closed.ok);
+      assert.deepEqual(await repo.getCatalogSummary(), baseline);
+    });
+
+    it("retains industry totals when all projects are draft or archived", async () => {
+      const { repo, seed } = await make(2);
+      assert.ok(await repo.setProjectStatus(seed.projects[0].id, "draft"));
+      assert.ok(await repo.setProjectStatus(seed.projects[1].id, "archived"));
+      const industries = await repo.listIndustries();
+      assert.ok(industries.length > 0);
+      assert.deepEqual(await repo.getCatalogSummary(), {
+        projects: 0,
+        openCohorts: 0,
+        industries: industries.length,
+      });
+    });
+
     it("paginates and reports totals", async () => {
       const { repo } = await make(100);
       const p1 = await repo.listProjects({ page: 1, pageSize: 12 });

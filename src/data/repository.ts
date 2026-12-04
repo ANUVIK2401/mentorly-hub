@@ -53,6 +53,12 @@ export interface ApplyContext {
   instructorName: string;
 }
 
+export interface CatalogSummary {
+  projects: number;
+  openCohorts: number;
+  industries: number;
+}
+
 export interface AdminStats {
   projects: number;
   instructors: number;
@@ -63,6 +69,7 @@ export interface AdminStats {
 
 export interface Repository {
   /* ---- public ---- */
+  getCatalogSummary(): Promise<CatalogSummary>;
   listIndustries(): Promise<Tag[]>;
   listSkillTags(industryId?: string): Promise<Tag[]>;
   listProjects(query: ProjectQuery): Promise<Page<ProjectCard>>;

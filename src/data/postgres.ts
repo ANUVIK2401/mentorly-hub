@@ -276,6 +276,51 @@ export function createPostgresRepository(db: Db, now: () => Date = () => new Dat
   return {
     /* ---------------------------------- public ---------------------------------- */
 
+    async getCatalogSummary() {
+      const asOf = now();
+      const published = eq(projects.status, "published");
+      const projectTotals = db
+        .select({ projects: count().as("project_count") })
+        .from(projects)
+        .where(published)
+        .as("project_totals");
+      const cohortSeats = db
+        .select({
+          endDate: cohorts.endDate,
+          applicationDeadline: cohorts.applicationDeadline,
+          maxStudents: cohorts.maxStudents,
+          seatsTaken: count(applications.id).as("seats_taken"),
+        })
+        .from(cohorts)
+        .innerJoin(projects, eq(projects.id, cohorts.projectId))
+        .leftJoin(applications, and(
+          eq(applications.cohortId, cohorts.id),
+          inArray(applications.status, [...SEAT_STATUSES]),
+        ))
+        .where(published)
+        .groupBy(cohorts.id)
+        .as("cohort_seats");
+
+      // The totals row survives even when there are no published cohorts.
+      const rows = await db
+        .select({
+          projects: projectTotals.projects,
+          industries: db.$count(tags, eq(tags.type, "industry")),
+          cohort: {
+            endDate: cohortSeats.endDate,
+            applicationDeadline: cohortSeats.applicationDeadline,
+            maxStudents: cohortSeats.maxStudents,
+            seatsTaken: cohortSeats.seatsTaken,
+          },
+        })
+        .from(projectTotals)
+        .leftJoin(cohortSeats, sql`true`);
+      const openCohorts = rows.filter(({ cohort }) =>
+        cohort && deriveCohortStatus(cohort, cohort.seatsTaken, asOf) === "open",
+      ).length;
+      return { projects: rows[0].projects, openCohorts, industries: rows[0].industries };
+    },
+
     async listIndustries() {
       const rows = await db
         .select({ id: tags.id, name: tags.name, type: tags.type })
