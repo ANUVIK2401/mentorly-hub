@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const screens = [
+  { name: "about", path: "/about" },
   { name: "home", path: "/" },
   { name: "catalog", path: "/projects" },
   { name: "project", path: "/projects/build-a-discounted-cash-flow-valuation-of-a-regional-retailer" },
